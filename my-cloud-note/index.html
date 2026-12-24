@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云端纯文本记事本</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #f7f7f8; font-family: sans-serif; }
+    .wrap { max-width: 800px; margin: 0 auto; }
+    .bar { display: flex; gap: 8px; margin-bottom: 10px; }
+    input { flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    button { padding: 8px 16px; border: none; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
+    textarea {
+      width: 100%; height: calc(100vh - 110px); padding: 14px; font-size: 16px;
+      line-height: 1.6; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; resize: none;
+    }
+    .status { margin-top: 6px; font-size: 12px; color: #666; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar">
+      <input type="password" id="pwd" placeholder="输入编辑密码（仅查看可不填）" />
+      <button onclick="saveNote()">保存到云端</button>
+    </div>
+    <textarea id="note" placeholder="正在加载云端内容..."></textarea>
+    <div class="status" id="status">加载中...</div>
+  </div>
+
+  <script>
+    const noteEl = document.getElementById("note");
+    const pwdEl = document.getElementById("pwd");
+    const statusEl = document.getElementById("status");
+
+    // 1. 打开网页时，从云端拉取最新文本
+    async function loadNote() {
+      const res = await fetch("/api/note");
+      const data = await res.json();
+      noteEl.value = data.text;
+      statusEl.textContent = "已同步最新内容";
+    }
+
+    // 2. 点击保存时，把文本和密码发给云端接口
+    async function saveNote() {
+      statusEl.textContent = "保存中...";
+      const res = await fetch("/api/note", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: noteEl.value, password: pwdEl.value }),
+      });
+      if (res.ok) {
+        statusEl.textContent = "已保存到云端（所有设备刷新即可看到）";
+      } else {
+        const err = await res.json();
+        statusEl.textContent = "保存失败：" + (err.error || "未知错误");
+      }
+    }
+
+    loadNote();
+  </script>
+</body>
+</html>
